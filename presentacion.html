@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe Técnico: Migración entre Formatos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* 1. CONFIGURACIÓN BASE Y RESET */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            background-color: #020617; 
+            margin: 0;
+            overflow: hidden; /* Evita que aparezcan barras de scroll en la pantalla */
+            user-select: none; /* Evita seleccionar texto accidentalmente al hacer clic para pasar diapositiva */
+        }
+
+        /* Contenedor principal que controla la transición */
+        .presentation-deck {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .slide-container {
+            width: 1280px; 
+            height: 720px;
+            background-color: #020617;
+            color: #f8fafc;
+            font-family: 'Urbanist', sans-serif;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 60px;
+            box-shadow: 0 20px 80px rgba(0,0,0,0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            z-index: 1;
+        }
+
+        /* Diapositiva Activa */
+        .slide-container.active {
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        /* DISEÑO DE FONDO - EFECTO BOKEH TÉCNICO */
+        .slide-container::before {
+            content: ''; 
+            position: absolute; 
+            top: -20%; 
+            left: -10%; 
+            width: 120%; 
+            height: 120%;
+            background: radial-gradient(circle at 20% 20%, rgba(132, 204, 22, 0.08) 0%, transparent 40%),
+                        radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.08) 0%, transparent 40%);
+            z-index: 0;
+        }
+
+        .slide-container > * { position: relative; z-index: 2; }
+
+        /* 2. TIPOGRAFÍA UNIFICADA */
+        h1 { font-size: 85px; line-height: 1.1; margin-bottom: 20px; color: #f8fafc; font-weight: 700; text-align: center; }
+        h1 span { color: #84cc16; }
+        
+        .slide-title { 
+            font-size: 45px; 
+            margin-bottom: 30px; 
+            border-left: 8px solid #84cc16; 
+            padding-left: 25px; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            font-weight: 700; 
+            text-align: left;
+            width: 100%;
+        }
+        
+        p, li { font-size: 22px; line-height: 1.4; color: #cbd5e1; }
+        code { font-family: 'JetBrains Mono', monospace; background: #1e293b; padding: 2px 8px; border-radius: 4px; color: #84cc16; font-size: 0.9em; }
+
+        .subtitle { font-size: 28px; color: #94a3b8; margin-top: 10px; text-align: center; }
+
+        /* 3. COMPONENTES DE DISEÑO */
+        .content-area { flex-grow: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
+
+        /* Tablas de Datos */
+        .table-layout table { width: 100%; border-collapse: separate; border-spacing: 0 12px; }
+        .table-layout th { background: #1e293b; color: #84cc16; padding: 22px; font-size: 24px; text-align: left; border-radius: 8px 8px 0 0; }
+        .table-layout td { background: rgba(30, 41, 59, 0.5); padding: 20px; border-bottom: 1px solid rgba(132, 204, 22, 0.2); font-size: 22px; }
+
+        /* Grid de Conceptos */
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 25px; width: 100%; }
+        .tile-small { background: rgba(30, 41, 59, 0.6); padding: 30px; border-radius: 20px; border-top: 5px solid #84cc16; display: flex; flex-direction: column; backdrop-filter: blur(10px); }
+        .tile-small .header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .tile-small .header i { font-size: 28px; color: #84cc16; }
+        .tile-small h3 { font-size: 24px; color: #f8fafc; font-weight: 700; margin: 0; }
+        .tile-small p { font-size: 19px; line-height: 1.5; color: #cbd5e1; }
+
+        /* Imágenes y Contenedores */
+        .img-card { border-radius: 15px; overflow: hidden; border: 1px solid #1e293b; background: #030712; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .img-card img { width: 100%; height: auto; object-fit: contain; display: block; }
+
+        /* Layout Especial Bleed */
+        .bleed-image-layout { display: grid; grid-template-columns: 1fr 1fr; padding: 0; align-items: start; }
+        .bleed-image-layout .content-container { padding: 80px 60px; display: flex; flex-direction: column; justify-content: center; height: 100%; }
+        .bleed-image-side { width: 100%; height: 720px; object-fit: cover; }
+
+        .highlight-box { background: rgba(132, 204, 22, 0.12); border: 1px solid #84cc16; padding: 20px; border-radius: 12px; margin-top: 30px; text-align: center; color: #84cc16; font-weight: 700; font-size: 22px; }
+
+        /* Controles Inferiores */
+        .presentation-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 10px 25px;
+            border-radius: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            opacity: 0.2;
+            transition: opacity 0.3s;
+        }
+        .presentation-controls:hover {
+            opacity: 1;
+        }
+        .control-btn {
+            background: none;
+            border: none;
+            color: #f8fafc;
+            font-size: 20px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s, color 0.2s;
+        }
+        .control-btn:hover {
+            background: rgba(132, 204, 22, 0.2);
+            color: #84cc16;
+        }
+        .progress-indicator {
+            color: #94a3b8;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="presentation-deck" id="deck">
+
+        <!-- DIAPOSITIVA 1: Portada -->
+        <div class="slide-container active" id="slide1">
+            <div class="content-area" style="flex-direction: column; gap: 25px;">
+                <div style="background: rgba(132, 204, 22, 0.15); padding: 12px 35px; border-radius: 50px; color: #84cc16; font-weight: 700; letter-spacing: 3px; font-size: 18px;">DESAFÍO 4</div>
+                <h1>Informe Técnico:<br><span>Migración de Formatos</span></h1>
+                <p class="subtitle" style="max-width: 800px;">Análisis de eficiencia y portabilidad: Binario custom vs. JSON Lines vs. JSON Plano.</p>
+                
+                <div style="margin-top: 60px; display: flex; gap: 50px; align-items: center;">
+                    <div style="text-align: right; border-right: 3px solid #84cc16; padding-right: 40px;">
+                        <p style="font-size: 16px; color: #94a3b8; text-transform: uppercase; margin-bottom: 5px;">Equipo de Desarrollo</p>
+                        <p style="font-weight: 700; font-size: 24px;">Bagnato · Perez Berdasco · Franchini</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 16px; color: #94a3b8; text-transform: uppercase; margin-bottom: 5px;">Fecha de Presentación</p>
+                        <p style="font-weight: 700; font-size: 24px;">13 de Mayo, 2026</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 2: Decisiones de Diseño -->
+        <div class="slide-container" id="slide2">
+            <h2 class="slide-title">Decisiones de Diseño</h2>
+            <div class="content-area">
+                <div style="display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 50px; width: 100%;">
+                    <ul style="list-style: none;">
+                        <li style="margin-bottom: 30px; display: flex; gap: 20px; align-items: start;">
+                            <i class="fa-solid fa-broom" style="color:#84cc16; font-size: 28px;"></i>
+                            <div><strong>Limpieza de Buffers:</strong> Aplicación de <code>rstrip(b'\x00')</code> seguido de <code>decode('utf-8')</code> para una reconstrucción de strings sin basura binaria.</div>
+                        </li>
+                        <li style="margin-bottom: 30px; display: flex; gap: 20px; align-items: start;">
+                            <i class="fa-solid fa-scissors" style="color:#84cc16; font-size: 28px;"></i>
+                            <div><strong>Gestión de Desbordamiento:</strong> Truncamiento controlado de bytes excedentes basado en el esquema <code>struct</code> definido.</div>
+                        </li>
+                        <li style="margin-bottom: 30px; display: flex; gap: 20px; align-items: start;">
+                            <i class="fa-solid fa-shield-virus" style="color:#84cc16; font-size: 28px;"></i>
+                            <div><strong>Resiliencia JSONL:</strong> Manejo de excepciones en la lectura de líneas para omitir registros corruptos sin detener el proceso.</div>
+                        </li>
+                    </ul>
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="img-card">
+                            <img src="38921f61-07a6-442f-9c4f-daa0752c9045.png" alt="Código Python rstrip" onerror="this.src='https://placehold.co/500x200/1e293b/84cc16?text=rstrip+Code'">
+                        </div>
+                        <div class="img-card">
+                            <img src="770b2679-ad2b-41a4-9ca7-92ab34cce488.png" alt="Código Python truncamiento" onerror="this.src='https://placehold.co/500x200/1e293b/84cc16?text=Truncamiento+Code'">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 3: Resultados -->
+        <div class="slide-container" id="slide3">
+            <h2 class="slide-title">Benchmarks de Almacenamiento</h2>
+            <div class="content-area">
+                <div class="table-layout" style="width:100%;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Formato de Salida</th>
+                                <th>Tamaño Final</th>
+                                <th>Variación de Peso</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Binario Custom</strong></td>
+                                <td>920.000 bytes</td>
+                                <td style="color: #94a3b8;">Línea Base (100%)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>JSON Lines</strong></td>
+                                <td>982.724 bytes</td>
+                                <td style="color: #facc15;">+7% (Overhead mínimo)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>JSON Plano (Array)</strong></td>
+                                <td>1.212.726 bytes</td>
+                                <td style="color: #ef4444;">+32% (Sobrecosto alto)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="highlight-box">
+                        Conclusión: El formato binario optimiza el espacio al máximo, mientras que JSON Plano penaliza el storage debido a la repetición de estructuras de control.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 4: Trade-off -->
+        <div class="slide-container" id="slide4">
+            <h2 class="slide-title">Matriz de Compromisos (Trade-off)</h2>
+            <div class="content-area">
+                <div style="display: flex; gap: 30px; width:100%;">
+                    <div style="flex:1; background:rgba(30,41,59,0.8); padding:40px; border-radius:25px; text-align:center; border-top: 6px solid #84cc16;">
+                        <i class="fa-solid fa-bolt" style="font-size:55px; color:#84cc16; margin-bottom:20px;"></i>
+                        <h3 style="font-size: 28px; margin-bottom:15px;">Binario</h3>
+                        <p style="font-size: 20px;">Máximo rendimiento. Menor tamaño en disco. Ideal para sistemas críticos de alta frecuencia.</p>
+                    </div>
+                    <div style="flex:1; background:rgba(30,41,59,0.8); padding:40px; border-radius:25px; text-align:center; border-top: 6px solid #38bdf8;">
+                        <i class="fa-solid fa-share-nodes" style="font-size:55px; color:#38bdf8; margin-bottom:20px;"></i>
+                        <h3 style="font-size: 28px; margin-bottom:15px;">JSON Lines</h3>
+                        <p style="font-size: 20px;">Portable y amigable con streaming. Permite procesar archivos sin cargarlos totalmente en RAM.</p>
+                    </div>
+                    <div style="flex:1; background:rgba(30,41,59,0.8); padding:40px; border-radius:25px; text-align:center; border-top: 6px solid #facc15;">
+                        <i class="fa-solid fa-eye" style="font-size:55px; color:#facc15; margin-bottom:20px;"></i>
+                        <h3 style="font-size: 28px; margin-bottom:15px;">JSON Plano</h3>
+                        <p style="font-size: 20px;">Legible para humanos. Compatibilidad total con web, aunque ineficiente en grandes volúmenes.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 5: Escenarios -->
+        <div class="slide-container" id="slide5">
+            <h2 class="slide-title">Arquitectura y Escenarios</h2>
+            <div class="content-area">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; width: 100%;">
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div style="background: rgba(132, 204, 22, 0.08); padding: 30px; border-radius: 20px; border-left: 5px solid #84cc16;">
+                            <h4 style="color: #84cc16; font-size: 24px; margin-bottom: 10px;"><i class="fa-solid fa-database"></i> Operativo</h4>
+                            <p><strong>Persistencia operativa:</strong> Binario para velocidad pura.<br><strong>Logs de auditoría:</strong> JSON Lines por su naturaleza append-only.</p>
+                        </div>
+                        <div style="background: rgba(56, 189, 248, 0.08); padding: 30px; border-radius: 20px; border-left: 5px solid #38bdf8;">
+                            <h4 style="color: #38bdf8; font-size: 24px; margin-bottom: 10px;"><i class="fa-solid fa-cloud"></i> Integración</h4>
+                            <p><strong>Integración de sistemas:</strong> JSON Lines (Estándar de la industria).<br><strong>Backup a largo plazo:</strong> JSON Plano por legibilidad futura.</p>
+                        </div>
+                    </div>
+                    <div class="img-card" style="height: 100%; display: flex; align-items: center; background: #010409;">
+                        <img src="https://img.datacentermarket.es/wp-content/uploads/2025/10/06125011/Que-es-un-servidor-2.jpeg" style="height:100%; object-fit:cover; opacity: 0.9;" alt="Infraestructura de servidores" onerror="this.src='https://placehold.co/500x400/1e293b/38bdf8?text=Infraestructura'">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 6: Conceptos -->
+        <div class="slide-container" id="slide6">
+            <h2 class="slide-title">Fundamentos del Curso Aplicados</h2>
+            <div class="content-area">
+                <div class="grid-4">
+                    <div class="tile-small">
+                        <div class="header"><i class="fa-solid fa-memory"></i><h3>Gestión de Memoria</h3></div>
+                        <p>Patrón <strong>Leer-Procesar-Escribir</strong> por registros. Evitamos cargar archivos masivos en RAM, replicando las buenas prácticas de streaming.</p>
+                    </div>
+                    <div class="tile-small">
+                        <div class="header"><i class="fa-solid fa-code"></i><h3>Código Dinámico</h3></div>
+                        <p>Evitamos el <em>hardcoding</em>. Usamos <code>struct.calcsize</code> como fuente única de verdad, permitiendo que el sistema se adapte a cambios de esquema automáticamente.</p>
+                    </div>
+                    <div class="tile-small">
+                        <div class="header"><i class="fa-solid fa-font"></i><h3>Encoding Robusto</h3></div>
+                        <p>Codificación <strong>UTF-8</strong> constante. Garantizamos integridad en caracteres especiales al transicionar entre representaciones binarias y de texto.</p>
+                    </div>
+                    <div class="tile-small">
+                        <div class="header"><i class="fa-solid fa-microchip"></i><h3>Validación en Disco</h3></div>
+                        <p>El archivo es la <strong>Única Verdad</strong>. La prueba final compara el estado persistente (byte a byte) eliminando falsos positivos de variables volátiles en memoria.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 7: Cierre -->
+        <div class="slide-container bleed-image-layout" id="slide7">
+            <div class="content-container">
+                <h2 class="slide-title">Garantía de Integridad</h2>
+                <ul style="list-style: none;">
+                    <li style="margin-bottom: 25px; display: flex; gap: 20px;"><i class="fa-solid fa-circle-check" style="color:#84cc16; font-size: 32px;"></i> <div><strong>Round-trip OK:</strong> Conversión bidireccional exitosa sin pérdida de precisión.</div></li>
+                    <li style="margin-bottom: 25px; display: flex; gap: 20px;"><i class="fa-solid fa-circle-check" style="color:#84cc16; font-size: 32px;"></i> <div><strong>Consistencia:</strong> Archivos idénticos bit-a-bit validados por hashing.</div></li>
+                    <li style="margin-bottom: 25px; display: flex; gap: 20px;"><i class="fa-solid fa-circle-check" style="color:#84cc16; font-size: 32px;"></i> <div><strong>Trabajo en Equipo:</strong> Gestión de versiones centralizada e integrada mediante GitHub.</div></li>
+                </ul>
+                <div style="margin-top: 40px; font-weight: 700; color: #84cc16; font-size: 26px; border: 2px solid #84cc16; padding: 25px; border-radius: 15px; text-align: center; background: rgba(132,204,22,0.05);">
+                    ESTADO: 100% VERIFICADO
+                </div>
+            </div>
+            <div style="background: #0d1117; display: flex; align-items: center; justify-content: center; overflow: hidden; height: 100%;">
+                <img class="bleed-image-side" src="https://www.muycomputerpro.com/wp-content/uploads/2018/11/GitHub.jpg" style="width:100%; height:100%; object-fit:cover;" alt="GitHub Integración" onerror="this.src='https://placehold.co/600x720/1e293b/84cc16?text=GitHub+Integracion'">
+            </div>
+        </div>
+
+        <!-- Barra de Control Inferior flotante -->
+        <div class="presentation-controls">
+            <button class="control-btn" id="prevBtn"><i class="fa-solid fa-chevron-left"></i></button>
+            <span class="progress-indicator" id="progressIndicator">1 / 7</span>
+            <button class="control-btn" id="nextBtn"><i class="fa-solid fa-chevron-right"></i></button>
+            <button class="control-btn" id="fullscreenBtn" title="Pantalla Completa"><i class="fa-solid fa-expand"></i></button>
+        </div>
+
+    </div>
+
+    <!-- SCRIPT DE INTERACCIÓN NATIVA -->
+    <script>
+        const slides = document.querySelectorAll('.slide-container');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressIndicator = document.getElementById('progressIndicator');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const deck = document.getElementById('deck');
+
+        let currentSlideIndex = 0;
+
+        function updateSlides() {
+            slides.forEach((slide, index) => {
+                if (index === currentSlideIndex) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+            progressIndicator.textContent = `${currentSlideIndex + 1} / ${slides.length}`;
+        }
+
+        function nextSlide() {
+            if (currentSlideIndex < slides.length - 1) {
+                currentSlideIndex++;
+                updateSlides();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlideIndex > 0) {
+                currentSlideIndex--;
+                updateSlides();
+            }
+        }
+
+        // 1. Control de teclado
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault(); // Evita scroll con espacio
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                prevSlide();
+            }
+        });
+
+        // 2. Control de clic izquierdo en la diapositiva para avanzar
+        slides.forEach(slide => {
+            slide.addEventListener('click', (e) => {
+                // Si el usuario hace clic en un botón de control, no cambiamos la diapositiva
+                if (e.target.closest('.presentation-controls') || e.target.closest('button')) {
+                    return;
+                }
+                nextSlide();
+            });
+        });
+
+        // Botones de control manual
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            nextSlide();
+        });
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            prevSlide();
+        });
+
+        // 3. Soporte para Pantalla Completa
+        fullscreenBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error al iniciar pantalla completa: ${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        // 4. Escalado automático inteligente para ajustarse a cualquier monitor
+        function autoScaleDeck() {
+            const baseWidth = 1280;
+            const baseHeight = 720;
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+
+            // Encontramos el factor de escala que mejor se ajusta
+            const scaleX = windowWidth / baseWidth;
+            const scaleY = windowHeight / baseHeight;
+            const scale = Math.min(scaleX, scaleY) * 0.95; // Un poco de margen en bordes
+
+            slides.forEach(slide => {
+                slide.style.transform = `translate(-50%, -50%) scale(${scale})`;
+            });
+        }
+
+        window.addEventListener('resize', autoScaleDeck);
+        window.onload = () => {
+            autoScaleDeck();
+            updateSlides();
+        };
+    </script>
+</body>
+</html>
